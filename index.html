@@ -98,7 +98,7 @@ const fair={2:1/36,3:2/36,4:3/36,5:4/36,6:5/36,7:6/36,8:5/36,9:4/36,10:3/36,11:2
 function setStatus(t){$('status').textContent=t}
 $('start').onclick=async()=>{
  try{
-  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}});
+  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
   video.srcObject=stream; await video.play(); shot=false;
   video.style.display='block';snap.style.display='none';$('capture').disabled=false;
   setStatus('Camera is on. Wait until both dice settle, then capture.');
