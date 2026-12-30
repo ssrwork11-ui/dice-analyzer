@@ -40,9 +40,22 @@ table:not(#pairs) td:nth-child(2){width:28%}.bar{background:#edf2ec;border-radiu
 summary{cursor:pointer;padding-top:12px;font-weight:650}footer{text-align:center;padding-bottom:calc(18px + env(safe-area-inset-bottom));color:#506963;font-size:12px}
 #notice,#storage{color:#934318}#notice:empty,#storage:empty{display:none}
 @media(max-width:370px){main,section{padding:10px}button{padding:7px}header small{font-size:11px}}
+
+#watch{background:#fff0d9;border:1px solid #ebbd77;color:#72370e;padding:14px}
+#watch strong{font-size:28px;letter-spacing:-1px}
+#watch p{color:#72370e;margin-top:4px}
+#bands button{padding:6px;font-size:14px}
+#ranks{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+#ranks span{background:#e7f3ed;color:#125345;padding:7px 10px;border-radius:9px;font-size:14px}
+#ranks b{font-size:17px}
 </style>
 <header><div><b>⚄ Rollbook</b><small>CRAPLESS CRAPS</small></div></header>
 <main>
+<section id="watch">
+<div class="row"><h2>Seven · next roll</h2><strong>16.67%</strong></div>
+<p>1 in 6 on every fair roll, regardless of streaks.</p>
+<p id="sevenNote" aria-live="polite"></p>
+</section>
 <section>
 <div class="row"><h1>Dice scanner</h1><span id="state">Camera off</span></div>
 <div id="viewer">
@@ -61,9 +74,13 @@ summary{cursor:pointer;padding-top:12px;font-weight:650}footer{text-align:center
 <details><summary>Camera tips &amp; privacy</summary><p>Allow camera access in Safari over HTTPS. Hold the phone still or use a stand. Try opaque white dice with black dots or colored dice with white dots. Use even light and a plain surface. Glare, markings, touching dice and visible side faces can cause errors. Tap a number to correct it before saving. You can save the same pair again without moving it. Video stays on this device.</p></details>
 </section>
 <section>
-<div class="row"><h2>Last 2 hours</h2><small>Rolling window</small></div>
+<h2>Roll analysis</h2>
+<div class="actions" id="bands" role="group" aria-label="Analysis window"><button value="30">30 min</button><button value="60">1 hour</button><button value="120">2 hours</button></div>
 <div class="stats"><div><strong id="count"></strong><small>Rolls</small></div><div><strong id="rate"></strong><small>Sevens</small></div><div><strong id="since"></strong><small>Since 7</small></div></div>
 <p id="detail"></p>
+<h2 style="margin:18px 0 6px">Most frequent totals</h2>
+<div id="ranks"></div>
+<p>Observed counts, highest first. Ties share a rank. The next roll still follows the fair odds below.</p>
 <h2 style="margin:18px 0 6px">Total distribution</h2>
 <table><thead><tr><th>Sum</th><th>Frequency</th><th>Rolls</th><th>Seen</th><th>Fair odds</th></tr></thead><tbody></tbody></table>
 <p>Bars compare counts with the most frequent total. Fair odds show the chances on every independent roll of two fair dice. Seven has 6 chances in 36 (16.67%). Past rolls cannot predict the next roll.</p>
@@ -72,7 +89,7 @@ summary{cursor:pointer;padding-top:12px;font-weight:650}footer{text-align:center
 <p>Each ordered pair has a fair chance of 1/36 (2.78%) per roll. Doubles together have a 6/36 chance (16.67%). A and B follow the detected position or manual entry order.</p></details>
 <details><summary>How Crapless Craps works</summary><p>On a standard Crapless Craps pass-line come-out, 7 wins and any other total establishes a point. The point must repeat before 7 to win. The table shows single-roll probabilities, separate from bet payouts and chances of winning a bet.</p></details>
 </section>
-<section><div class="row"><h2>Roll history</h2><small>Newest first</small></div>
+<section><div class="row"><h2>Roll history · 2h</h2><small>Newest first</small></div>
 <div id="list"></div>
 <div class="actions"><button id="undo">Undo last</button><button id="export">Export CSV</button></div>
 <p>Confirmed rolls stay in this browser for two hours. Times shown are local. CSV timestamps use UTC.</p>
@@ -90,15 +107,23 @@ function load(){try{rolls=JSON.parse(localStorage.getItem(key)||'[]').filter(r=>
 function persist(){if(storageOK)try{localStorage.setItem(key,JSON.stringify(rolls))}catch{warning()}}
 function prune(){let n=rolls.length;rolls=rolls.filter(r=>r.time>Date.now()-7200000);if(n!==rolls.length)persist();return n!==rolls.length}
 const pct=x=>(100*x).toFixed(2)+'%';
+let minutes=120,expiry=Infinity;
+for(const btn of $('bands').children)btn.onclick=()=>{minutes=Number(btn.value);render()};
 function render(){
  prune();
- let n=rolls.length,counts=Array(13).fill(0),last=-1;
- rolls.forEach(({a,b},i)=>{counts[a+b]++;if(a+b===7)last=i});
+ for(const btn of $('bands').children)btn.setAttribute('aria-pressed',Number(btn.value)===minutes);
+ const cutoff=Date.now()-minutes*60000,windowRolls=rolls.filter(r=>r.time>cutoff);
+ expiry=windowRolls.length?windowRolls[0].time+minutes*60000:Infinity;
+ let n=windowRolls.length,counts=Array(13).fill(0),last=-1;
+ windowRolls.forEach(({a,b},i)=>{counts[a+b]++;if(a+b===7)last=i});
+ const ranked=counts.map((k,t)=>({k,t})).filter(r=>r.k).sort((a,b)=>b.k-a.k);
+ $('ranks').innerHTML=ranked.map(({k,t})=>'<span>#'+(1+ranked.findIndex(r=>r.k===k))+' · <b>'+t+'</b> × '+k+'</span>').join('')||'No rolls in this window.';
+ $('sevenNote').textContent='Last '+minutes+' min · '+(!n?'No rolls':counts[7]+' of '+n+' rolls were 7 ('+pct(counts[7]/n)+') · '+(last<0?'No seven recorded':(n-last-1)+' rolls since 7'));
  $('count').textContent=n;$('rate').textContent=n?pct(counts[7]/n):'—';$('since').textContent=last<0?'—':n-last-1;
  $('detail').textContent=!n?'Confirm a roll to start tracking.':last<0?'No seven in this window.':counts[7]+' of '+n+' rolls totaled seven.';
  const matrix=Array.from({length:6},()=>Array(6).fill(0));
  let doubles=0,sum=0;
- for(const {a,b} of rolls){matrix[a-1][b-1]++;sum+=a+b;if(a===b)doubles++}
+ for(const {a,b} of windowRolls){matrix[a-1][b-1]++;sum+=a+b;if(a===b)doubles++}
  $('more').textContent=n?'Average total '+(sum/n).toFixed(2)+' · Doubles '+doubles+' ('+pct(doubles/n)+')':'No rolls yet.';
  $('pairs').innerHTML='<thead><tr><th>A / B</th>'+[1,2,3,4,5,6].map(v=>'<th>'+v+'</th>').join('')+'</tr></thead><tbody>'+matrix.map((row,i)=>'<tr><th>'+(i+1)+'</th>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody>';
  let html='';
@@ -110,7 +135,7 @@ function render(){
  $('list').innerHTML=rolls.slice().reverse().map(r=>'<div class="row"><small>'+new Date(r.time).toLocaleTimeString()+'</small><span>'+r.a+' + '+r.b+'</span><b>= '+(r.a+r.b)+'</b></div>').join('')||'<p>No rolls in the last two hours.</p>';
  $('undo').disabled=$('export').disabled=!n;
 }
-load();render();setInterval(()=>{if(prune())render()},1000);
+load();render();setInterval(()=>{if(prune()||Date.now()>=expiry)render()},1000);
 addEventListener('storage',e=>{if(e.key===key||!e.key){load();render()}});
 $('undo').onclick=()=>{if(prune()){render();return}if(rolls.length){rolls.pop();persist();render();$('notice').textContent='Last roll removed.'}};
 $('export').onclick=()=>{
@@ -139,6 +164,19 @@ function regions(mask,min){
  return result
 }
 function median(a){return a.sort((a,b)=>a-b)[a.length>>1]}
+// Pairwise distances retain the pip layout under rotation and scaling.
+function distances(points){
+ const ds=[];
+ points.forEach(([x,y],i)=>{for(let j=0;j<i;j++)ds.push(Math.hypot(x-points[j][0],y-points[j][1]))});
+ return ds.sort((a,b)=>a-b)
+}
+const layouts=[[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]].map(ids=>distances(ids.map(i=>[i%3,Math.floor(i/3)])));
+function matchesLayout(pips,side){
+ if(pips.length===1)return true;
+ const actual=distances(pips.map(p=>[p.x,p.y])),ideal=layouts[pips.length];
+ const scale=actual.at(-1)/ideal.at(-1);
+ return scale>side*.175&&scale<side*.405&&actual.every((v,i)=>Math.abs(v/scale-ideal[i])<.33)
+}
 function detect(data){
  // Estimate the mat color per channel from the perimeter.
  let samples=[[],[],[]],gray=new Uint8Array(N),mask=new Uint8Array(N);
@@ -169,7 +207,10 @@ function detect(data){
  const center=pips.filter(p=>Math.hypot(p.x-x,p.y-y)<side*.14);
  if(center.length!==pips.length%2)continue;
  if(!pips.every(p=>pips.some(q=>Math.hypot(p.x+q.x-2*x,p.y+q.y-2*y)<side*.16)))continue;
- dice.push({...face,x,y,value:pips.length});
+ if(!matchesLayout(pips,side))continue;
+ const signs=pips.map(p=>gray[Math.round(p.y)*W+Math.round(p.x)]-tone);
+ if(!signs.every(v=>v>55)&&!signs.every(v=>v< -55))continue;
+ dice.push({...face,x,y,value:pips.length,pips});
  }
  return dice.sort((a,b)=>a.x-b.x||a.y-b.y)
 }
@@ -221,12 +262,12 @@ function scan(){
  const w=video.videoWidth,h=video.videoHeight,cw=Math.min(w,h*W/H),ch=cw*H/W;
  ctx.drawImage(video,(w-cw)/2,(h-ch)/2,cw,ch,0,0,W,H);
  const pair=detect(ctx.getImageData(0,0,W,H).data);
- if(pair.length!==2){
+ if(pair.length!==2||Math.max(...pair.map(d=>d.n))>1.85*Math.min(...pair.map(d=>d.n))){
  stable=frames=0;previous=null;$('state').textContent='Scanning';
- $('hint').textContent='Found '+pair.length+' of 2 dice. Move closer, separate dice or enter manually.';return
+ $('hint').textContent=pair.length===2?'Keep both dice at the same distance from the camera.':'Found '+pair.length+' of 2 dice. Move closer, separate dice or enter manually.';return
  }
  const now=performance.now();
- if(!previous||!pair.every((d,i)=>d.value===previous[i].value&&Math.hypot(d.x-previous[i].x,d.y-previous[i].y)<5&&Math.abs(d.w-previous[i].w)<6)){
+ if(!previous||!pair.every((d,i)=>d.value===previous[i].value&&Math.hypot(d.x-previous[i].x,d.y-previous[i].y)<5&&Math.abs(d.w-previous[i].w)<6&&d.pips.every(p=>previous[i].pips.some(q=>Math.hypot(p.x-q.x,p.y-q.y)<Math.max(4,d.w*.055))))){
  previous=pair;stable=now;frames=0
  }
  $('state').textContent='Hold still';
