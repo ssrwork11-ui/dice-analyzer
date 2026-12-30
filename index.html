@@ -1,185 +1,260 @@
 <!doctype html>
 <html lang="en">
-<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#101820">
-<title>Dice AI — Crapless Craps</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#092d29">
+<title>Rollbook · Crapless Craps</title>
 <style>
-:root{color-scheme:dark;--bg:#101820;--panel:#1b2935;--muted:#9eb0bd;--line:#304454;--green:#39c58a;--red:#f07167;--blue:#68aee8}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f7fa;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-main{max-width:760px;margin:auto;padding:16px 14px 40px}
-header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
-h1{font-size:22px;margin:0}h2{font-size:16px;margin:0 0 10px}
-.sub{color:var(--muted);font-size:12px}.pill{border:1px solid var(--line);border-radius:99px;padding:6px 10px;font-size:11px;color:var(--green)}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
-button{border:0;border-radius:11px;padding:12px 14px;background:#2b8b67;color:white;font-weight:700;font-size:14px}
-button.secondary{background:#304454;color:#f4f7fa}button.warn{background:#87443e}button:disabled{opacity:.45}
-.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
-#videoWrap{position:relative;background:#05090c;border-radius:12px;overflow:hidden;min-height:190px}
-video{width:100%;display:block;max-height:55vh;object-fit:contain;background:#05090c}
-#snapshot{width:100%;display:none;touch-action:manipulation}
-#overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#status{font-size:13px;color:var(--muted);margin-top:9px;min-height:18px}
-.metricgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
-.metric{background:#12202a;border-radius:12px;padding:11px}
-.metric label{display:block;color:var(--muted);font-size:11px}.metric strong{font-size:23px;display:block;margin-top:4px}
-table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 5px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}
-.small{font-size:12px;color:var(--muted);line-height:1.45}
-#history{max-height:210px;overflow:auto;display:flex;flex-wrap:wrap;gap:6px}
-.chip{background:#12202a;border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-variant-numeric:tabular-nums}
-input[type=range]{width:100%}
-#review{display:none}.number{font-size:25px;font-weight:800}.good{color:var(--green)}.danger{color:var(--red)}
-a{color:#8bc5ff}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5ee;color:#112f2b;font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main,header>div{max-width:630px;margin:auto;padding:16px}
+header{background:#092d29;color:white;padding-top:env(safe-area-inset-top)}
+header>div,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header b{font-size:21px;letter-spacing:-.7px}header small{color:#b3dfcc}
+section{background:white;border:1px solid #dde5de;border-radius:20px;padding:16px;margin-bottom:14px}
+h1,h2,p{margin:0}h1,h2{font-size:18px;letter-spacing:-.4px}
+p,small,summary{font-size:13px;color:#506963}p{margin-top:10px}
+button{font:inherit;font-weight:650;border:none;border-radius:12px;background:#e8f1eb;color:#105449;min-height:46px;padding:8px 13px;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.48;cursor:default}button:active{filter:brightness(.9)}
+.primary,[aria-pressed=true]{background:#006653;color:white}
+.actions{display:flex;gap:8px;margin-top:12px}.actions button{flex:1}
+#viewer{position:relative;background:radial-gradient(ellipse,#17564c,#082c29);border-radius:15px;overflow:hidden;margin-top:12px;aspect-ratio:4/3;color:white}
+video,canvas,#idle{position:absolute;width:100%;height:100%;inset:0;object-fit:cover}
+#idle{display:grid;place-content:center;text-align:center;gap:13px;font-size:14px;color:#c8e8dc}
+#idle:after{content:"";position:absolute;inset:9%;border:1px dashed #aedfce70;border-radius:15px}
+[hidden]{display:none!important}
+.pair{display:flex;justify-content:center;gap:13px}
+.die{display:grid;grid-template-columns:repeat(3,1fr);background:#f4f6e9;width:56px;height:56px;padding:8px;border-radius:11px;box-shadow:0 4px #aac7b8;align-items:center;justify-items:center;transform:rotate(-10deg)}
+.die+.die{transform:rotate(12deg)}i{width:9px;height:9px;border-radius:50%;background:#133f37}
+#state{background:#edf3ee;border-radius:30px;font-size:12px;padding:5px 10px;color:#16624f}
+#review{border-top:1px solid #dae5dd;margin-top:14px;padding-top:14px}
+.pick{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:5px}.pick button{padding:0;font-size:18px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);margin:16px 0;gap:6px}
+.stats div{background:#f2f6f1;border-radius:12px;padding:10px 6px;text-align:center}
+strong{display:block;font-size:clamp(19px,5vw,26px)}.stats small{font-size:12px}
+table{width:100%;border-collapse:collapse;text-align:right;font-size:13px}th,td{padding:7px 2px;border-bottom:1px solid #edf0eb}
+th{color:#54706a;font-weight:550}th:first-child,td:first-child{text-align:left}
+table:not(#pairs) td:nth-child(2){width:28%}.bar{background:#edf2ec;border-radius:5px}.bar span{display:block;height:9px;background:#159377;border-radius:5px}
+.seven{color:#9a4b10;font-weight:bold}.seven span{background:#d98338}
+#list{max-height:280px;overflow:auto;margin-top:10px}#list div{padding:9px 0;border-top:1px solid #edf0eb}
+summary{cursor:pointer;padding-top:12px;font-weight:650}footer{text-align:center;padding-bottom:calc(18px + env(safe-area-inset-bottom));color:#506963;font-size:12px}
+#notice,#storage{color:#934318}#notice:empty,#storage:empty{display:none}
+@media(max-width:370px){main,section{padding:10px}button{padding:7px}header small{font-size:11px}}
 </style>
-</head>
-<body>
+<header><div><b>⚄ Rollbook</b><small>CRAPLESS CRAPS</small></div></header>
 <main>
-<header><div><h1>🎲 Dice AI</h1><div class="sub">Crapless craps · iPhone prototype</div></div><span class="pill">LOCAL SESSION</span></header>
-
-<section class="panel">
-  <h2>1 · Live camera</h2>
-  <div id="videoWrap">
-    <video id="video" autoplay playsinline muted></video>
-    <canvas id="snapshot"></canvas>
-    <canvas id="overlay"></canvas>
-  </div>
-  <div class="row" style="margin-top:10px">
-    <button id="start">Start camera</button>
-    <button id="capture" class="secondary" disabled>Capture settled dice</button>
-  </div>
-  <div id="status">Start the camera, then capture a frame after both dice stop moving.</div>
-  <div class="small" style="margin-top:8px">Keep the phone steady, use good light, and frame both dice clearly. This first version asks you to tap the center of each die; it then attempts to count the pips.</div>
+<section>
+<div class="row"><h1>Dice scanner</h1><span id="state">Camera off</span></div>
+<div id="viewer">
+<video muted playsinline autoplay hidden></video><canvas hidden width="400" height="300"></canvas>
+<div id="idle"><div class="pair"><div class="die"></div><div class="die"></div></div>Frame two dice from above</div>
+</div>
+<p id="hint" role="status">Use a plain, contrasting mat. Keep both dice apart, away from the edges, each about ¼ of the frame width.</p>
+<div class="actions"><button class="primary" id="power">Start camera</button><button id="manual">Enter manually</button></div>
+<p id="notice" role="status"></p>
+<div id="review" hidden>
+<div class="row"><h2 id="title">Review roll</h2><b id="total"></b></div>
+<p id="label0">Die A</p><div class="pick" role="group" aria-labelledby="label0"></div>
+<p id="label1">Die B</p><div class="pick" role="group" aria-labelledby="label1"></div>
+<div class="actions"><button id="cancel">Discard</button><button id="save" class="primary">Confirm &amp; save</button></div>
+</div>
+<details><summary>Camera tips &amp; privacy</summary><p>Allow camera access in Safari over HTTPS. Hold the phone still or use a stand. Try opaque white dice with black dots or colored dice with white dots. Use even light and a plain surface. Glare, markings, touching dice and visible side faces can cause errors. Tap a number to correct it before saving. You can save the same pair again without moving it. Video stays on this device.</p></details>
 </section>
-
-<section class="panel" id="review">
-  <h2>2 · Confirm dice recognition</h2>
-  <div class="small">Tap the center of die 1, then die 2 in the captured image. Adjust die size if needed. Confirm the values before saving.</div>
-  <label class="small" for="dieSize">Approximate die width in image: <span id="sizeLabel">110</span> px</label>
-  <input id="dieSize" type="range" min="45" max="260" value="110">
-  <div class="row" style="margin:8px 0">
-    <div class="metric"><label>DIE 1</label><strong id="v1">—</strong><div class="row"><button class="secondary" id="d1minus">−</button><button class="secondary" id="d1plus">+</button></div></div>
-    <div class="metric"><label>DIE 2</label><strong id="v2">—</strong><div class="row"><button class="secondary" id="d2minus">−</button><button class="secondary" id="d2plus">+</button></div></div>
-  </div>
-  <div class="row"><button id="save" disabled>Confirm & save roll</button><button id="retake" class="secondary">Retake</button></div>
+<section>
+<div class="row"><h2>Last 2 hours</h2><small>Rolling window</small></div>
+<div class="stats"><div><strong id="count"></strong><small>Rolls</small></div><div><strong id="rate"></strong><small>Sevens</small></div><div><strong id="since"></strong><small>Since 7</small></div></div>
+<p id="detail"></p>
+<h2 style="margin:18px 0 6px">Total distribution</h2>
+<table><thead><tr><th>Sum</th><th>Frequency</th><th>Rolls</th><th>Seen</th><th>Fair odds</th></tr></thead><tbody></tbody></table>
+<p>Bars compare counts with the most frequent total. Fair odds show the chances on every independent roll of two fair dice. Seven has 6 chances in 36 (16.67%). Past rolls cannot predict the next roll.</p>
+<details><summary>All 36 combinations &amp; doubles</summary>
+<p id="more"></p><table id="pairs" aria-label="Counts by die A row and die B column"></table>
+<p>Each ordered pair has a fair chance of 1/36 (2.78%) per roll. Doubles together have a 6/36 chance (16.67%). A and B follow the detected position or manual entry order.</p></details>
+<details><summary>How Crapless Craps works</summary><p>On a standard Crapless Craps pass-line come-out, 7 wins and any other total establishes a point. The point must repeat before 7 to win. The table shows single-roll probabilities, separate from bet payouts and chances of winning a bet.</p></details>
 </section>
-
-<section class="panel">
-  <h2>3 · Two-hour analysis</h2>
-  <div class="metricgrid">
-    <div class="metric"><label>ROLLS IN LAST 2 HOURS</label><strong id="rollCount">0</strong></div>
-    <div class="metric"><label>TIME SINCE LAST 7</label><strong id="since7">—</strong></div>
-    <div class="metric"><label>OBSERVED 7 FREQUENCY</label><strong id="sevenFreq">—</strong></div>
-    <div class="metric"><label>THEORETICAL NEXT-ROLL 7</label><strong>16.67%</strong></div>
-  </div>
-  <p id="warning" class="small">No rolls recorded yet. A historical streak does not make a seven more or less likely on the next fair roll.</p>
-  <h2 style="margin-top:16px">Observed totals · last 2 hours</h2>
-  <table><thead><tr><th>Total</th><th>Observed</th><th>Share</th><th>Fair-dice odds</th></tr></thead><tbody id="oddsRows"></tbody></table>
-</section>
-
-<section class="panel">
-  <div class="row"><h2 style="margin:0">Roll history</h2><button id="export" class="secondary">Export CSV</button></div>
-  <div id="history" style="margin-top:10px"><span class="small">Your confirmed rolls will appear here.</span></div>
-  <div class="row" style="margin-top:12px"><button id="undo" class="secondary">Undo last</button><button id="clear" class="warn">Clear session</button></div>
-</section>
-
-<section class="panel">
-  <h2>Important limits</h2>
-  <p class="small">This prototype records confirmed rolls and calculates observed frequencies. For fair dice, each new roll is independent: the next-roll probability of 7 remains 6/36 (16.67%), regardless of the previous two hours. It cannot predict or reliably warn that a 7 is coming. Crapless craps changes the game's point rules, not the two-dice total probabilities.</p>
-  <p class="small">Camera access requires Safari permission and a secure page (HTTPS). Keep Safari open and the screen awake during a session. Check the casino's rules before using a camera or electronic device at a table.</p>
-</section>
+<section><div class="row"><h2>Roll history</h2><small>Newest first</small></div>
+<div id="list"></div>
+<div class="actions"><button id="undo">Undo last</button><button id="export">Export CSV</button></div>
+<p>Confirmed rolls stay in this browser for two hours. Times shown are local. CSV timestamps use UTC.</p>
+<p id="storage" role="alert"></p></section>
+<footer>Rollbook · Private on this device</footer>
 </main>
 <script>
-const $=id=>document.getElementById(id);
-const video=$('video'), snap=$('snapshot'), overlay=$('overlay'), ctx=snap.getContext('2d',{willReadFrequently:true});
-let stream=null, shot=false, picks=[], vals=[null,null], rolls=[];
-const fair={2:1/36,3:2/36,4:3/36,5:4/36,6:5/36,7:6/36,8:5/36,9:4/36,10:3/36,11:2/36,12:1/36};
-function setStatus(t){$('status').textContent=t}
-$('start').onclick=async()=>{
- try{
-  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
-  video.srcObject=stream; await video.play(); shot=false;
-  video.style.display='block';snap.style.display='none';$('capture').disabled=false;
-  setStatus('Camera is on. Wait until both dice settle, then capture.');
- }catch(e){setStatus('Camera unavailable: '+e.message+'. Open this page in Safari over HTTPS and allow camera access.')}
-};
-$('capture').onclick=()=>{
- if(!stream||!video.videoWidth){setStatus('Start the camera first.');return}
- snap.width=video.videoWidth;snap.height=video.videoHeight;
- ctx.drawImage(video,0,0,snap.width,snap.height);
- video.style.display='none';snap.style.display='block';shot=true;picks=[];vals=[null,null];$('review').style.display='block';
- $('v1').textContent='Tap die 1';$('v2').textContent='Tap die 2';$('save').disabled=true;
- overlay.width=snap.width;overlay.height=snap.height;drawMarks();
- setStatus('Captured. Tap the center of the first die, then the second die.');
-};
-$('dieSize').oninput=()=>{$('sizeLabel').textContent=$('dieSize').value;if(picks.length){picks.forEach((p,i)=>vals[i]=countPips(p.x,p.y));updateReview()}};
-function drawMarks(){
- const c=overlay.getContext('2d');c.clearRect(0,0,overlay.width,overlay.height);
- picks.forEach((p,i)=>{c.beginPath();c.arc(p.x,p.y,Math.max(14,Number($('dieSize').value)/2),0,Math.PI*2);c.strokeStyle=i===0?'#36d99a':'#68aee8';c.lineWidth=5;c.stroke();c.fillStyle='white';c.font='bold 32px sans-serif';c.fillText(String(i+1),p.x+12,p.y-12)});
-}
-snap.onclick=e=>{
- if(!shot||picks.length>=2)return;
- const r=snap.getBoundingClientRect(), x=(e.clientX-r.left)/r.width*snap.width,y=(e.clientY-r.top)/r.height*snap.height;
- picks.push({x,y});vals[picks.length-1]=countPips(x,y);drawMarks();updateReview();
- if(picks.length===1)setStatus('Die 1 estimated. Now tap the center of die 2.');
- else setStatus('Both dice estimated. Check the counts and correct them if necessary.');
-};
-function countPips(cx,cy){
- const size=Number($('dieSize').value), x0=Math.max(0,Math.round(cx-size/2)),y0=Math.max(0,Math.round(cy-size/2));
- const w=Math.min(snap.width-x0,Math.round(size)),h=Math.min(snap.height-y0,Math.round(size));
- if(w<20||h<20)return null;
- const data=ctx.getImageData(x0,y0,w,h).data, gray=new Uint8Array(w*h), sat=new Uint8Array(w*h);
- let whites=[];
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){let k=(y*w+x)*4,rr=data[k],g=data[k+1],b=data[k+2];gray[y*w+x]=.299*rr+.587*g+.114*b;sat[y*w+x]=Math.max(rr,g,b)-Math.min(rr,g,b)}
- // Pips are dark, low-saturation connected regions; ignore a margin around crop.
- let seen=new Uint8Array(w*h), comps=[];
- for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){
-  let idx=y*w+x;if(seen[idx]||gray[idx]>88||sat[idx]>95)continue;
-  let q=[idx],pts=[];seen[idx]=1;
-  while(q.length){let z=q.pop(),xx=z%w,yy=(z/w)|0;pts.push([xx,yy]);
-   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){let nx=xx+dx,ny=yy+dy,ni=ny*w+nx;if(nx>1&&ny>1&&nx<w-2&&ny<h-2&&!seen[ni]&&gray[ni]<=88&&sat[ni]<=95){seen[ni]=1;q.push(ni)}}
-  }
-  if(pts.length<5||pts.length>w*h*.035)continue;
-  let xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),bw=Math.max(...xs)-Math.min(...xs)+1,bh=Math.max(...ys)-Math.min(...ys)+1;
-  if(bw>=2&&bh>=2&&bw/bh>.45&&bw/bh<2.2)comps.push({x:xs.reduce((a,b)=>a+b,0)/pts.length,y:ys.reduce((a,b)=>a+b,0)/pts.length,n:pts.length});
- }
- // Deduplicate tiny fragments by proximity.
- let clean=[];comps.sort((a,b)=>b.n-a.n).forEach(c=>{if(!clean.some(d=>Math.hypot(c.x-d.x,c.y-d.y)<Math.max(4,size*.055)))clean.push(c)});
- let count=clean.filter(c=>c.x>w*.12&&c.x<w*.88&&c.y>h*.12&&c.y<h*.88).length;
- return count>=1&&count<=6?count:null;
-}
-function updateReview(){
- $('v1').textContent=vals[0]??'Not detected';$('v2').textContent=vals[1]??'Not detected';
- $('save').disabled=!(picks.length===2&&vals.every(v=>Number.isInteger(v)&&v>=1&&v<=6));
-}
-function adjust(i,d){if(vals[i]===null)vals[i]=1;else vals[i]=Math.max(1,Math.min(6,vals[i]+d));updateReview()}
-$('d1minus').onclick=()=>adjust(0,-1);$('d1plus').onclick=()=>adjust(0,1);$('d2minus').onclick=()=>adjust(1,-1);$('d2plus').onclick=()=>adjust(1,1);
-$('save').onclick=()=>{
- if(vals.some(v=>!v))return;
- rolls.push({time:Date.now(),a:vals[0],b:vals[1],total:vals[0]+vals[1]});
- finishShot();render();
-};
-function finishShot(){shot=false;picks=[];vals=[null,null];$('review').style.display='none';snap.style.display='none';video.style.display='block';overlay.getContext('2d').clearRect(0,0,overlay.width,overlay.height);setStatus('Roll saved. Capture the next settled roll when ready.')}
-$('retake').onclick=finishShot;
-function recent(){let cutoff=Date.now()-2*60*60*1000;return rolls.filter(r=>r.time>=cutoff)}
+'use strict';
+const $=id=>document.getElementById(id), video=document.querySelector('video'), canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+document.querySelectorAll('.die').forEach((d,i)=>{for(let n=0;n<9;n++)d.innerHTML+='<i style="opacity:'+Number((i?[0,2,4,6,8]:[0,4,8]).includes(n))+'"></i>'});
+const key='rollbook.v1',valid=n=>Number.isInteger(n)&&n>=1&&n<=6;
+let rolls=[],storageOK=true;
+function warning(){storageOK=false;$('storage').textContent='Storage unavailable. Rolls are in memory only. Export before leaving.'}
+function load(){try{rolls=JSON.parse(localStorage.getItem(key)||'[]').filter(r=>r&&valid(r.a)&&valid(r.b)&&Number.isFinite(r.time))}catch{warning()}}
+function persist(){if(storageOK)try{localStorage.setItem(key,JSON.stringify(rolls))}catch{warning()}}
+function prune(){let n=rolls.length;rolls=rolls.filter(r=>r.time>Date.now()-7200000);if(n!==rolls.length)persist();return n!==rolls.length}
+const pct=x=>(100*x).toFixed(2)+'%';
 function render(){
- let rs=recent(),n=rs.length,sevens=rs.filter(r=>r.total===7).length, since=0;
- for(let i=rs.length-1;i>=0&&rs[i].total!==7;i--)since++;
- $('rollCount').textContent=n;$('since7').textContent=n?(since===n?'No 7 yet':since+' rolls'):'—';
- $('sevenFreq').textContent=n?(sevens/n*100).toFixed(2)+'%':'—';
- $('warning').textContent=!n?'No rolls recorded yet.':`Observed ${sevens} sevens in ${n} rolls (${(sevens/n*100).toFixed(2)}%). The next-roll 7 probability remains 16.67% for fair dice.`;
- let rows='';for(let t=2;t<=12;t++){let c=rs.filter(r=>r.total===t).length;rows+=`<tr><td>${t}</td><td>${c}</td><td>${n?(c/n*100).toFixed(2)+'%':'—'}</td><td>${(fair[t]*100).toFixed(2)}%</td></tr>`}
- $('oddsRows').innerHTML=rows;
- $('history').innerHTML=rs.length?rs.slice().reverse().map(r=>`<span class="chip">${r.a}+${r.b}=${r.total}</span>`).join(''):'<span class="small">Your confirmed rolls will appear here.</span>';
+ prune();
+ let n=rolls.length,counts=Array(13).fill(0),last=-1;
+ rolls.forEach(({a,b},i)=>{counts[a+b]++;if(a+b===7)last=i});
+ $('count').textContent=n;$('rate').textContent=n?pct(counts[7]/n):'—';$('since').textContent=last<0?'—':n-last-1;
+ $('detail').textContent=!n?'Confirm a roll to start tracking.':last<0?'No seven in this window.':counts[7]+' of '+n+' rolls totaled seven.';
+ const matrix=Array.from({length:6},()=>Array(6).fill(0));
+ let doubles=0,sum=0;
+ for(const {a,b} of rolls){matrix[a-1][b-1]++;sum+=a+b;if(a===b)doubles++}
+ $('more').textContent=n?'Average total '+(sum/n).toFixed(2)+' · Doubles '+doubles+' ('+pct(doubles/n)+')':'No rolls yet.';
+ $('pairs').innerHTML='<thead><tr><th>A / B</th>'+[1,2,3,4,5,6].map(v=>'<th>'+v+'</th>').join('')+'</tr></thead><tbody>'+matrix.map((row,i)=>'<tr><th>'+(i+1)+'</th>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody>';
+ let html='';
+ for(let t=2;t<=12;t++){
+ let ways=6-Math.abs(7-t),k=counts[t];
+ html+='<tr class="'+(t===7?'seven':'')+'"><td><b>'+t+'</b></td><td><div class="bar"><span style="width:'+pct(k/Math.max(1,...counts))+'"></span></div></td><td>'+k+'</td><td>'+(n?pct(k/n):'—')+'</td><td>'+ways+'/36<br>'+pct(ways/36)+'</td></tr>';
+ }
+ document.querySelector('tbody').innerHTML=html;
+ $('list').innerHTML=rolls.slice().reverse().map(r=>'<div class="row"><small>'+new Date(r.time).toLocaleTimeString()+'</small><span>'+r.a+' + '+r.b+'</span><b>= '+(r.a+r.b)+'</b></div>').join('')||'<p>No rolls in the last two hours.</p>';
+ $('undo').disabled=$('export').disabled=!n;
 }
-$('undo').onclick=()=>{rolls.pop();render()};
-$('clear').onclick=()=>{if(confirm('Delete all rolls in this session?')){rolls=[];render()}};
+load();render();setInterval(()=>{if(prune())render()},1000);
+addEventListener('storage',e=>{if(e.key===key||!e.key){load();render()}});
+$('undo').onclick=()=>{if(prune()){render();return}if(rolls.length){rolls.pop();persist();render();$('notice').textContent='Last roll removed.'}};
 $('export').onclick=()=>{
- let csv='timestamp,die1,die2,total\n'+rolls.map(r=>[new Date(r.time).toISOString(),r.a,r.b,r.total].join(',')).join('\n');
- let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='dice-rolls.csv';a.click();URL.revokeObjectURL(a.href)
+ render();if(!rolls.length)return;
+ const csv=['timestamp_utc,die_a,die_b,total',...rolls.map(r=>[new Date(r.time).toISOString(),r.a,r.b,r.a+r.b].join(','))].join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='rollbook-'+Date.now()+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
 };
-render();
+// Connected components on binary masks. Four-connected flood fill consumes each mask.
+const W=400,H=300,N=W*H,queue=new Int32Array(N);
+function regions(mask,min){
+ const result=[];
+ for(let i=0;i<N;i++){
+ if(!mask[i])continue;
+ let l=W,r=0,t=H,b=0,n=1,xSum=0,ySum=0;
+ queue[0]=i;mask[i]=0;
+ for(let j=0;j<n;j++){
+ const p=queue[j],x=p%W,y=(p/W)|0;
+ l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);xSum+=x;ySum+=y;
+ if(x&&mask[p-1]){mask[p-1]=0;queue[n++]=p-1}
+ if(x<W-1&&mask[p+1]){mask[p+1]=0;queue[n++]=p+1}
+ if(mask[p-W]){mask[p-W]=0;queue[n++]=p-W}
+ if(mask[p+W]){mask[p+W]=0;queue[n++]=p+W}
+ }
+ if(n>=min)result.push({l,r,t,b,w:r-l+1,h:b-t+1,x:xSum/n,y:ySum/n,n});
+ }
+ return result
+}
+function median(a){return a.sort((a,b)=>a-b)[a.length>>1]}
+function detect(data){
+ // Estimate the mat color per channel from the perimeter.
+ let samples=[[],[],[]],gray=new Uint8Array(N),mask=new Uint8Array(N);
+ for(let i=0;i<N;i+=3)if(i<4*W||i>=N-4*W||i%W<4||i%W>=W-4)
+ for(let c=0;c<3;c++)samples[c].push(data[4*i+c]);
+ const [red,green,blue]=samples.map(median);
+ for(let i=0;i<N;i++){
+ const r=data[i*4],g=data[i*4+1],b=data[i*4+2];
+ gray[i]=(r+2*g+b)>>2;
+ mask[i]=(r-red)**2+(g-green)**2+(b-blue)**2>65**2;
+ }
+ const faces=regions(mask,800).filter(d=>d.l>2&&d.t>2&&d.b<H-3&&d.r<W-3&&d.w>=38&&d.w<=192&&d.h/d.w>.72&&d.h/d.w<1.4&&d.n>d.w*d.h*.35);
+ let dice=[];
+ for(const face of faces){
+ const {l,r,t,b,w,h}=face,x=(l+r)/2,y=(t+b)/2;
+ const side=Math.sqrt(face.n),base=[];
+ for(let j=t;j<=b;j+=2)for(let i=l;i<=r;i+=2)if(Math.hypot(i-x,j-y)<side*.46)base.push(gray[j*W+i]);
+ const tone=median(base),dots=new Uint8Array(N);
+ for(let j=t;j<=b;j++)for(let i=l;i<=r;i++){
+ const p=j*W+i;
+ dots[p]=Math.abs(gray[p]-tone)>55;
+ }
+ // Reject exterior corners, irregular reflections and marks of inconsistent size.
+ const pips=regions(dots,Math.max(5,face.n*.003)).filter(p=>p.l>l&&p.t>t&&p.b<b&&p.r<r&&p.n<face.n*.085&&p.w/p.h>.55&&p.w/p.h<1.8&&p.n/(p.w*p.h)>.46&&Math.hypot(p.x-x,p.y-y)<side*.62);
+ if(!valid(pips.length))continue;
+ const sizes=pips.map(p=>p.n);
+ if(Math.max(...sizes)>Math.min(...sizes)*2.6)continue;
+ const center=pips.filter(p=>Math.hypot(p.x-x,p.y-y)<side*.14);
+ if(center.length!==pips.length%2)continue;
+ if(!pips.every(p=>pips.some(q=>Math.hypot(p.x+q.x-2*x,p.y+q.y-2*y)<side*.16)))continue;
+ dice.push({...face,x,y,value:pips.length});
+ }
+ return dice.sort((a,b)=>a.x-b.x||a.y-b.y)
+}
+let stream=null,timer=null,generation=0,pending=null,previous=null,stable=0,frames=0;
+const picks=[...document.querySelectorAll('.pick')];
+picks.forEach((el,k)=>{for(let i=1;i<=6;i++){
+ const btn=document.createElement('button');btn.textContent=i;
+ btn.onclick=()=>{pending[k]=i;update()};el.append(btn)
+}});
+function update(){
+ picks.forEach((el,k)=>[...el.children].forEach((btn,i)=>btn.setAttribute('aria-pressed',pending[k]===i+1)));
+ $('save').disabled=!pending.every(valid);
+ $('total').textContent=$('save').disabled?'Choose both dice':pending.join(' + ')+' = '+(pending[0]+pending[1]);
+}
+function review(pair){
+ pending=pair?pair.map(d=>d.value):[0,0];$('notice').textContent='';
+ $('review').hidden=false;$('manual').hidden=true;
+ $('title').textContent=pair?'Check dice':'Enter roll';
+ $('state').textContent='Review';
+ $('hint').textContent='Tap to correct either value. Each confirmation counts, including repeats.';
+ if(pair){
+ ctx.lineWidth=3;ctx.font='bold 17px system-ui';
+ pair.forEach(({l,t,w,h},i)=>{
+ ctx.strokeStyle='#55ffc7';ctx.strokeRect(l-2,t-2,w+4,h+4);
+ let top=t>26?t-25:t+h+26<H?t+h+4:t;
+ ctx.fillStyle='#55ffc7';ctx.fillRect(l,top,22,22);ctx.fillStyle='#072d28';ctx.fillText(i?'B':'A',l+5,top+17)
+ });
+ canvas.hidden=false;
+ }
+ update();$('review').scrollIntoView({block:'nearest'})
+}
+function reset(){
+ stable=frames=0;previous=null;
+ $('state').textContent=stream?'Scanning':'Camera off';
+ $('hint').textContent=stream?'Hold still with two separated dice in view. Unchanged dice can be confirmed again.':'Use a plain, contrasting mat. Keep dice apart and away from the edges, each about ¼ of the frame width.';
+}
+function finish(){
+ pending=null;$('manual').hidden=false;$('review').hidden=true;canvas.hidden=true;video.hidden=!stream;$('idle').hidden=!!stream;reset()
+}
+$('manual').onclick=()=>review(null);
+$('cancel').onclick=finish;
+$('save').onclick=()=>{
+ if(!pending||!pending.every(valid))return;
+ let [a,b]=pending;rolls.push({a,b,time:Date.now()});persist();render();finish();
+ $('notice').textContent='Saved '+a+' + '+b+' = '+(a+b)+'.'+(storageOK?'':' Memory only.');
+};
+function scan(){
+ if(!stream||pending||video.readyState<2||!video.videoWidth)return;
+ const w=video.videoWidth,h=video.videoHeight,cw=Math.min(w,h*W/H),ch=cw*H/W;
+ ctx.drawImage(video,(w-cw)/2,(h-ch)/2,cw,ch,0,0,W,H);
+ const pair=detect(ctx.getImageData(0,0,W,H).data);
+ if(pair.length!==2){
+ stable=frames=0;previous=null;$('state').textContent='Scanning';
+ $('hint').textContent='Found '+pair.length+' of 2 dice. Move closer, separate dice or enter manually.';return
+ }
+ const now=performance.now();
+ if(!previous||!pair.every((d,i)=>d.value===previous[i].value&&Math.hypot(d.x-previous[i].x,d.y-previous[i].y)<5&&Math.abs(d.w-previous[i].w)<6)){
+ previous=pair;stable=now;frames=0
+ }
+ $('state').textContent='Hold still';
+ $('hint').textContent='Two dice in view. Checking for movement…';
+ if(++frames>=5&&now-stable>=800)review(pair)
+}
+function stop(msg=''){
+ generation++;clearInterval(timer);
+ if(stream)stream.getTracks().forEach(t=>t.stop());
+ stream=null;video.srcObject=null;video.hidden=true;$('idle').hidden=!canvas.hidden;
+ $('power').textContent='Start camera';$('power').disabled=false;
+ if(!pending)reset();if(msg)$('notice').textContent=msg;
+}
+$('power').onclick=async()=>{
+ if(stream)return stop();
+ const token=++generation;
+ $('notice').textContent='';$('power').disabled=true;$('power').textContent='Opening…';
+ try{
+ if(!navigator.mediaDevices?.getUserMedia)throw new Error('unavailable');
+ const source=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:960}}});
+ if(token!==generation){source.getTracks().forEach(t=>t.stop());return}
+ stream=source;source.getVideoTracks()[0].onended=()=>{if(token===generation)stop('Camera disconnected. Start it again or enter manually.')};
+ video.srcObject=stream;video.hidden=false;$('idle').hidden=true;video.muted=true;await video.play();
+ if(token!==generation)return;
+ $('power').disabled=false;$('power').textContent='Stop camera';if(!pending)reset();timer=setInterval(scan,150)
+ }catch(e){if(token===generation)stop(e.name==='NotAllowedError'?'Camera permission denied. Allow access in Safari website settings or enter manually.':'Camera unavailable. Use HTTPS, close other camera apps or enter manually.')}
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else render()});
+window.addEventListener('pagehide',()=>stop());
 </script>
-</body>
 </html>
