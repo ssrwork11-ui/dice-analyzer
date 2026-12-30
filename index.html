@@ -51,6 +51,12 @@ summary{cursor:pointer;padding-top:12px;font-weight:650}footer{text-align:center
 </style>
 <header><div><b>⚄ Rollbook</b><small>CRAPLESS CRAPS</small></div></header>
 <main>
+<section style="background:#103e36;color:white" aria-live="polite">
+<div class="row"><h2>Next total · historical guess</h2><strong id="guess" style="color:#9ff2c8;font-size:32px"></strong></div>
+<p id="basis" style="color:white"></p>
+<p style="color:#bde6d7">Past positions cannot predict independent rolls. The most likely fair total is always 7 (16.67%).</p>
+<details><summary style="color:#bde6d7">How the guess works</summary><p style="color:white">Keep the camera fixed. Each die lands in one of nine frame zones. We look for the last total with the same two zones, then count what came immediately after it. With fewer than three matches we use the same total anywhere, then all rolls. Ties favor the more likely fair total, then the smaller number. Manual entries have no zones. Only zone numbers are saved with your rolls, never images.</p></details>
+</section>
 <section id="watch">
 <div class="row"><h2>Seven · next roll</h2><strong>16.67%</strong></div>
 <p>1 in 6 on every fair roll, regardless of streaks.</p>
@@ -107,12 +113,36 @@ function load(){try{rolls=JSON.parse(localStorage.getItem(key)||'[]').filter(r=>
 function persist(){if(storageOK)try{localStorage.setItem(key,JSON.stringify(rolls))}catch{warning()}}
 function prune(){let n=rolls.length;rolls=rolls.filter(r=>r.time>Date.now()-7200000);if(n!==rolls.length)persist();return n!==rolls.length}
 const pct=x=>(100*x).toFixed(2)+'%';
+let zones=null;
+function forecast(rows){
+ const latest=rows.at(-1),sum=r=>r.a+r.b;
+ let sample=rows,source='all rolls';
+ if(latest){
+  const same=[],near=[];
+  for(let i=1;i<rows.length;i++){
+   const prior=rows[i-1];
+   if(sum(prior)!==sum(latest))continue;
+   same.push(rows[i]);
+   if(latest.zones&&latest.zones===prior.zones)near.push(rows[i]);
+  }
+  if(same.length>=3){sample=same;source='rolls after '+sum(latest)}
+  if(near.length>=3){sample=near;source+=' in matching zones'}
+ }
+ const counts=Array(13).fill(0);
+ for(const row of sample)counts[sum(row)]++;
+ const pick=[7,6,8,5,9,4,10,3,11,2,12].reduce((a,b)=>counts[a]>=counts[b]?a:b);
+ $('guess').textContent=pick;
+ $('basis').textContent=sample.length<3?'Fair odds only · Record at least 3 rolls.':
+ minutes+' min · '+source+' · '+counts[pick]+' of '+sample.length+' totaled '+pick+'. Fair chance of '+pick+' is '+pct((6-Math.abs(7-pick))/36)+'.';
+ if(sample.length<3)$('guess').textContent=7;
+}
 let minutes=120,expiry=Infinity;
 for(const btn of $('bands').children)btn.onclick=()=>{minutes=Number(btn.value);render()};
 function render(){
  prune();
  for(const btn of $('bands').children)btn.setAttribute('aria-pressed',Number(btn.value)===minutes);
  const cutoff=Date.now()-minutes*60000,windowRolls=rolls.filter(r=>r.time>cutoff);
+ forecast(windowRolls);
  expiry=windowRolls.length?windowRolls[0].time+minutes*60000:Infinity;
  let n=windowRolls.length,counts=Array(13).fill(0),last=-1;
  windowRolls.forEach(({a,b},i)=>{counts[a+b]++;if(a+b===7)last=i});
@@ -226,6 +256,7 @@ function update(){
  $('total').textContent=$('save').disabled?'Choose both dice':pending.join(' + ')+' = '+(pending[0]+pending[1]);
 }
 function review(pair){
+ zones=pair?pair.map(d=>Math.floor(3*d.x/W)+3*Math.floor(3*d.y/H)).sort().join('-'):null;
  pending=pair?pair.map(d=>d.value):[0,0];$('notice').textContent='';
  $('review').hidden=false;$('manual').hidden=true;
  $('title').textContent=pair?'Check dice':'Enter roll';
@@ -254,7 +285,7 @@ $('manual').onclick=()=>review(null);
 $('cancel').onclick=finish;
 $('save').onclick=()=>{
  if(!pending||!pending.every(valid))return;
- let [a,b]=pending;rolls.push({a,b,time:Date.now()});persist();render();finish();
+ let [a,b]=pending;rolls.push({a,b,zones,time:Date.now()});persist();render();finish();
  $('notice').textContent='Saved '+a+' + '+b+' = '+(a+b)+'.'+(storageOK?'':' Memory only.');
 };
 function scan(){
@@ -299,3 +330,4 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else
 window.addEventListener('pagehide',()=>stop());
 </script>
 </html>
+
